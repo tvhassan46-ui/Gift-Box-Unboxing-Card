@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gift Box Unboxing Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Inter:wght@400;500&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 3D ASCII Christmas Tree background -->
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <!-- confetti behind the box and card -->
+  <canvas id="confettiBack" aria-hidden="true"></canvas>
+
+  <header class="top-bar">
+    <button type="button" class="pill-btn top-make-btn" id="topMakeBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      Create your own
+    </button>
+    <button type="button" class="icon-btn sound-btn" id="soundBtn" aria-label="Mute sound" aria-pressed="false" title="Toggle sound">
+      <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z" />
+        <path d="M22 9l-6 6M16 9l6 6" />
+      </svg>
+    </button>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="intro">
+      <p class="eyebrow">A gift for</p>
+      <h1 class="intro-name" id="introName">Lina</h1>
+    </div>
+
+    <div class="glow" aria-hidden="true"></div>
+    <div class="vfx-ring" id="vfxRing" aria-hidden="true"></div>
+
+    <!-- greeting card (front + back) -->
+    <div class="card" id="card" aria-label="Greeting card. Tap to flip">
+      <div class="card-inner">
+        <div class="card-face card-front">
+          <div class="seal" id="seal">S</div>
+          <p class="eyebrow">A note for</p>
+          <h2 class="card-to" id="cardTo">Lina</h2>
+          <span class="rule" aria-hidden="true"></span>
+          <p class="card-hint">Tap to read</p>
+        </div>
+
+        <div class="card-face card-back">
+          <div class="letter" id="letter">
+            <p class="dear">Dear <span id="dearTo">Lina</span>,</p>
+            <p class="msg" id="msg"></p>
+            <p class="sign">
+              <span class="sign-label">With love,</span>
+              <span class="sign-name" id="fromName">Sami</span>
+            </p>
+          </div>
+          <p class="letter-date" id="dateText"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3D gift box -->
+    <button class="gift-wrap" id="gift" aria-label="Open the gift">
+      <div class="floater">
+        <div class="shaker">
+          <div class="gift">
+
+            <div class="box">
+              <div class="face side front">
+                <div class="tag" aria-hidden="true">
+                  <span class="tag-string"></span>
+                  <span class="tag-card"><span class="tag-hole"></span><span id="tagTo">Lina</span></span>
+                </div>
+              </div>
+              <div class="face side back"></div>
+              <div class="face side left"></div>
+              <div class="face side right"></div>
+              <div class="face bottom"></div>
+
+              <!-- inside of the box -->
+              <div class="face wall in-front"></div>
+              <div class="face wall in-back"></div>
+              <div class="face wall in-left"></div>
+              <div class="face wall in-right"></div>
+              <div class="face floor-light"></div>
+            </div>
+
+            <!-- the card while it is still inside the box -->
+            <div class="mini" id="mini" aria-hidden="true">
+              <div class="mini-card">
+                <div class="seal" id="miniSeal">S</div>
+                <p class="eyebrow">A note for</p>
+                <p class="card-to" id="miniTo">Lina</p>
+                <span class="rule"></span>
+              </div>
+            </div>
+
+            <div class="lid">
+              <div class="face lside front"></div>
+              <div class="face lside back"></div>
+              <div class="face lside left"></div>
+              <div class="face lside right"></div>
+              <div class="face ltop"></div>
+              <div class="face lunder"></div>
+
+              <!-- flat satin bow -->
+              <div class="face bow" aria-hidden="true">
+                <svg viewBox="0 0 208 208">
+                  <defs>
+                    <linearGradient id="satin" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#b49a72" />
+                      <stop offset="0.45" stop-color="#f3e8d2" />
+                      <stop offset="0.6" stop-color="#d8c3a0" />
+                      <stop offset="1" stop-color="#a88c63" />
+                    </linearGradient>
+                    <linearGradient id="satinDark" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stop-color="#8f7550" />
+                      <stop offset="1" stop-color="#c2a77d" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M98 110 L66 168 L76 164 L80 176 L108 114 Z" fill="url(#satin)" />
+                  <path d="M110 110 L142 168 L132 164 L128 176 L100 114 Z" fill="url(#satin)" />
+                  <path d="M104 104 C84 72 40 66 34 94 C30 118 70 130 104 106 Z" fill="url(#satin)" />
+                  <path d="M104 104 C124 72 168 66 174 94 C178 118 138 130 104 106 Z" fill="url(#satin)" />
+                  <path d="M104 105 C90 90 62 86 52 98 C66 104 86 108 104 105 Z" fill="url(#satinDark)" opacity="0.75" />
+                  <path d="M104 105 C118 90 146 86 156 98 C142 104 122 108 104 105 Z" fill="url(#satinDark)" opacity="0.75" />
+                  <rect x="94" y="93" width="20" height="24" rx="6" fill="url(#satin)" stroke="#a88c63" stroke-opacity="0.5" />
+                </svg>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </button>
+    <div class="shadow" aria-hidden="true"></div>
+
+    <p class="hint"><span class="hint-dot" aria-hidden="true"></span>Tap the box to open</p>
+
+    <div class="actions">
+      <button class="btn secondary" id="replayBtn">
+        <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5V8H8" /></svg>
+        Replay
+      </button>
+      <button class="btn primary" id="makeBtn">Create your own</button>
+    </div>
+  </main>
+
+  <!-- confetti in front of everything -->
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <!-- create your own card -->
+  <dialog class="maker" id="maker">
+    <form method="dialog">
+      <div class="maker-head">
+        <h3>Create a gift</h3>
+        <button type="button" class="close-btn" id="closeBtn" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        </button>
+      </div>
+      <p class="maker-sub">Write a short note, copy the link and send it to someone.</p>
+
+      <div class="field-row">
+        <label class="field">To
+          <input type="text" id="fTo" maxlength="22" placeholder="Their name" />
+        </label>
+        <label class="field">From
+          <input type="text" id="fFrom" maxlength="22" placeholder="Your name" />
+        </label>
+      </div>
+      <label class="field">Message
+        <textarea id="fMsg" maxlength="220" rows="4" placeholder="Write your personal message..."></textarea>
+        <span class="count" id="count">0 / 220</span>
+      </label>
+
+      <div class="maker-actions">
+        <button type="button" class="btn secondary" id="previewBtn">Preview</button>
+        <button type="button" class="btn primary" id="copyBtn">Copy link</button>
+      </div>
+      <div class="share-box" id="shareBox" hidden>
+        <input type="text" id="shareUrl" readonly aria-label="Shareable gift link" />
+        <button type="button" class="btn secondary share-native-btn" id="shareBtn" hidden>Share</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </form>
+  </dialog>
+
+  <script src="tree-bg.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
