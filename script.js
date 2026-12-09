@@ -103,26 +103,42 @@ const sfx = (() => {
         tone(c, { at: offset, type: "sine", freq: 240 + idx * 25, endFreq: 115, dur: 0.045, gain: 0.07 });
       });
     },
-    // Sound 2: Lid pop + warm celebratory chime when the gift opens
+    // Sound 2: Confetti cannon pop + warm festive music-box & shimmer chord when the gift opens
     playGiftOpen() {
       const c = ensure();
       if (!c) return;
-      // Crisp lid pop
-      tone(c, { type: "sine", freq: 170, endFreq: 520, dur: 0.055, gain: 0.32, attack: 0.004 });
-      tone(c, { type: "triangle", freq: 480, endFreq: 150, at: 0.045, dur: 0.12, gain: 0.22, attack: 0.004 });
-      noise(c, { dur: 0.13, freq: 1200, endFreq: 2600, q: 1.1, gain: 0.26 });
 
-      // Warm ascending celesta arpeggio timed with confetti pop (+160ms)
-      const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
-      notes.forEach((f, i) => {
-        const at = 0.16 + i * 0.065;
-        tone(c, { type: "sine", freq: f, at, dur: 0.95 + i * 0.08, gain: 0.14, attack: 0.012 });
-        tone(c, { type: "triangle", freq: f * 2, at, dur: 0.45, gain: 0.028, attack: 0.01 });
+      // 1. Punchy confetti-cannon thump + crisp paper burst (no synthetic sweep)
+      tone(c, { type: "sine", freq: 130, endFreq: 44, dur: 0.17, gain: 0.4, attack: 0.004 });
+      noise(c, { dur: 0.09, freq: 1100, endFreq: 3200, q: 0.9, gain: 0.28 });
+      // Airy confetti flutter tail
+      noise(c, { at: 0.06, dur: 0.42, freq: 3800, endFreq: 1600, q: 0.7, gain: 0.11, filter: "highpass" });
+
+      // 2. Warm velvet pad swell underneath (C major 9 warmth)
+      [261.63, 329.63, 392.0, 493.88].forEach((f) => {
+        tone(c, { type: "sine", freq: f, at: 0.08, dur: 1.75, gain: 0.055, attack: 0.18 });
+        tone(c, { type: "triangle", freq: f * 1.004, at: 0.08, dur: 1.6, gain: 0.018, attack: 0.22 });
       });
 
-      // Delicate sparkle glints
-      [1975.53, 2637.02, 3135.96].forEach((f, i) => {
-        tone(c, { type: "sine", freq: f, at: 0.28 + i * 0.12, dur: 0.38, gain: 0.032, attack: 0.006 });
+      // 3. Festive music-box / glockenspiel cascade timed with lid lift & confetti burst
+      const bells = [
+        { f: 392.0, at: 0.1 },   // G4
+        { f: 523.25, at: 0.17 }, // C5
+        { f: 659.25, at: 0.24 }, // E5
+        { f: 783.99, at: 0.31 }, // G5
+        { f: 987.77, at: 0.39 }, // B5
+        { f: 1046.5, at: 0.48 }, // C6
+        { f: 1318.51, at: 0.58 }, // E6
+      ];
+      bells.forEach(({ f, at }, i) => {
+        tone(c, { type: "sine", freq: f, at, dur: 1.15 + i * 0.08, gain: 0.12, attack: 0.005 });
+        tone(c, { type: "sine", freq: f * 1.003, at, dur: 1.05 + i * 0.08, gain: 0.06, attack: 0.008 });
+        tone(c, { type: "triangle", freq: f * 2.0, at, dur: 0.35, gain: 0.025, attack: 0.004 });
+      });
+
+      // 4. Delicate fairy-dust / sleigh-bell shimmer tail
+      [2093.0, 2637.02, 3135.96, 3951.07].forEach((f, i) => {
+        tone(c, { type: "sine", freq: f, at: 0.45 + i * 0.11, dur: 0.45, gain: 0.022, attack: 0.01 });
       });
     },
     // Subtle paper swoosh when flipping the card
