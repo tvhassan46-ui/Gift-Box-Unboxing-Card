@@ -354,6 +354,38 @@ body.is-opening .top-make-btn {
   top: 260px;
 }
 
+/* Golden light beam rising out of the open box */
+.light-beam {
+  position: absolute;
+  left: 50%;
+  top: 90px;
+  width: 280px;
+  height: 360px;
+  margin-left: -140px;
+  background: linear-gradient(0deg,
+    rgba(255, 240, 195, 0.62) 0%,
+    rgba(255, 224, 155, 0.24) 45%,
+    rgba(255, 224, 155, 0) 100%);
+  clip-path: polygon(26% 100%, 74% 100%, 100% 0%, 0% 0%);
+  filter: blur(8px);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.1) scaleX(0.6);
+  transition: transform 0.9s cubic-bezier(0.18, 0.95, 0.32, 1) 0.08s, opacity 0.65s ease 0.08s;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.is-open .light-beam {
+  opacity: 0.95;
+  transform: scaleY(1) scaleX(1);
+}
+
+.card-out .light-beam {
+  opacity: 0.25;
+  transform: scaleY(0.75) scaleX(0.85);
+}
+
 /* VFX ring for gift tap & open */
 .vfx-ring {
   position: absolute;
@@ -457,11 +489,11 @@ body.is-opening .top-make-btn {
 }
 
 .is-shaking .shaker {
-  animation: shake 0.85s ease-in-out;
+  animation: shake 0.85s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
 .is-open .shaker {
-  animation: none;
+  animation: boxSpringOpen 0.95s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
 }
 
 .gift {
@@ -476,6 +508,11 @@ body.is-opening .top-make-btn {
   height: 200px;
   margin-left: 2px;
   transform: rotateX(-30deg) rotateY(-36deg);
+  transition: transform 1s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+
+.is-open .gift {
+  transform: rotateX(-24deg) rotateY(-24deg);
 }
 
 .face {
@@ -517,6 +554,8 @@ body.is-opening .top-make-btn {
   height: var(--H);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  transform-origin: 50% 100%;
+  transition: transform 0.9s cubic-bezier(0.22, 1.32, 0.36, 1) 0.1s;
   box-shadow: inset 0 0 0 1px rgba(243, 232, 210, 0.14);
   background:
     var(--grain),
@@ -530,6 +569,12 @@ body.is-opening .top-make-btn {
 .box .back  { transform: rotateY(180deg) translateZ(calc(var(--S) / 2)); --shade: rgba(0, 0, 0, 0.3); }
 .box .left  { transform: rotateY(-90deg) translateZ(calc(var(--S) / 2)); }
 .box .right { transform: rotateY(90deg) translateZ(calc(var(--S) / 2)); --shade: rgba(0, 0, 0, 0.28); }
+
+/* Bloom open the 4 sides when the lid pops off */
+.is-open .box .front { transform: translateZ(calc(var(--S) / 2)) rotateX(-34deg); }
+.is-open .box .back  { transform: rotateY(180deg) translateZ(calc(var(--S) / 2)) rotateX(-34deg); }
+.is-open .box .left  { transform: rotateY(-90deg) translateZ(calc(var(--S) / 2)) rotateX(-34deg); }
+.is-open .box .right { transform: rotateY(90deg) translateZ(calc(var(--S) / 2)) rotateX(-34deg); }
 
 .bottom,
 .floor-light {
@@ -549,6 +594,8 @@ body.is-opening .top-make-btn {
   height: var(--H);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  transform-origin: 50% 100%;
+  transition: transform 0.9s cubic-bezier(0.22, 1.32, 0.36, 1) 0.1s;
   background: linear-gradient(0deg, #4b3a28 0%, var(--box-wall-mid) 45%, var(--box-wall-top) 100%);
 }
 
@@ -556,6 +603,11 @@ body.is-opening .top-make-btn {
 .in-back  { transform: translateZ(calc(var(--S) / -2 + 1px)); --shade: rgba(0, 0, 0, 0.1); }
 .in-left  { transform: rotateY(90deg) translateZ(calc(var(--S) / -2 + 1px)); }
 .in-right { transform: rotateY(-90deg) translateZ(calc(var(--S) / -2 + 1px)); --shade: rgba(0, 0, 0, 0.18); }
+
+.is-open .in-front { transform: translateZ(calc(var(--S) / 2 - 1px)) rotateY(180deg) rotateX(34deg); }
+.is-open .in-back  { transform: translateZ(calc(var(--S) / -2 + 1px)) rotateX(34deg); }
+.is-open .in-left  { transform: rotateY(90deg) translateZ(calc(var(--S) / -2 + 1px)) rotateX(34deg); }
+.is-open .in-right { transform: rotateY(-90deg) translateZ(calc(var(--S) / -2 + 1px)) rotateX(34deg); }
 
 .wall::before {
   content: "";
@@ -595,11 +647,11 @@ body.is-opening .top-make-btn {
   height: 390px;
   /* undo the box rotation so the card faces the viewer */
   transform: rotateY(36deg) rotateX(30deg) scale(0.36);
-  transition: transform 0.9s cubic-bezier(0.2, 0.85, 0.3, 1);
+  transition: transform 1.05s cubic-bezier(0.18, 1.12, 0.32, 1);
 }
 
 .card-rise .mini {
-  transform: translateY(-130px) rotateY(36deg) rotateX(30deg) scale(0.36);
+  transform: translateY(-150px) rotateY(384deg) rotateX(24deg) scale(0.42);
 }
 
 .card-out .mini {
@@ -666,15 +718,15 @@ body.is-opening .top-make-btn {
 }
 
 .is-open .lid {
-  animation: lidOff 1.6s cubic-bezier(0.3, 0.55, 0.35, 1) forwards;
+  animation: lidOff 1.45s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
 }
 
 @keyframes lidOff {
-  0%   { transform: none; }
-  22%  { transform: translate3d(0, -64px, 0) rotateZ(-4deg) rotateX(6deg); }
-  40%  { transform: translate3d(30px, -150px, -20px) rotateZ(6deg) rotateX(-10deg); }
-  /* hidden at the end so it never stays on screen on tall displays */
-  100% { transform: translate3d(320px, -1500px, -160px) rotateZ(38deg) rotateX(-55deg) rotateY(25deg); visibility: hidden; }
+  0%   { transform: none; opacity: 1; }
+  16%  { transform: translate3d(0, -48px, 12px) rotateX(28deg) rotateZ(-8deg) scale(1.03); opacity: 1; }
+  42%  { transform: translate3d(-40px, -185px, -110px) rotateX(135deg) rotateY(-28deg) rotateZ(18deg); opacity: 1; }
+  75%  { transform: translate3d(-120px, -360px, -280px) rotateX(220deg) rotateY(-55deg) rotateZ(40deg) scale(0.82); opacity: 0.4; }
+  100% { transform: translate3d(-180px, -520px, -420px) rotateX(270deg) rotateY(-75deg) rotateZ(55deg) scale(0.6); opacity: 0; visibility: hidden; }
 }
 
 /* --- flat satin bow lying on the lid --- */
@@ -781,13 +833,21 @@ body.is-opening .top-make-btn {
 }
 
 @keyframes shake {
-  0%   { transform: rotate(0); }
-  14%  { transform: translateX(-4px) rotate(-5deg); }
-  28%  { transform: translateX(4px) rotate(5deg); }
-  42%  { transform: translateX(-4px) rotate(-5deg); }
-  56%  { transform: translateX(4px) rotate(5deg); }
-  70%  { transform: rotate(0) scale(1.03); }
-  85%  { transform: translateY(5px) scale(1.06, 0.94); }
+  0%   { transform: none; }
+  14%  { transform: translateY(8px) scale(1.06, 0.92); }
+  28%  { transform: translate(-5px, -4px) rotate(-5deg) scale(1.01); }
+  42%  { transform: translate(5px, -6px) rotate(5deg) scale(1.02); }
+  56%  { transform: translate(-5px, -4px) rotate(-5deg) scale(1.03); }
+  70%  { transform: translate(4px, 2px) rotate(4deg) scale(1.04, 0.96); }
+  86%  { transform: translateY(11px) scale(1.09, 0.89); }
+  100% { transform: translateY(8px) scale(1.07, 0.91); }
+}
+
+@keyframes boxSpringOpen {
+  0%   { transform: translateY(8px) scale(1.07, 0.91); }
+  28%  { transform: translateY(-24px) scale(0.95, 1.07); }
+  56%  { transform: translateY(4px) scale(1.03, 0.97); }
+  78%  { transform: translateY(-3px) scale(0.99, 1.01); }
   100% { transform: none; }
 }
 

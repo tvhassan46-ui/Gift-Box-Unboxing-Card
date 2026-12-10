@@ -689,9 +689,9 @@ async function openGift() {
   await wait(500);
   if (id !== seqId) return;
 
-  // 3. card rises out of the box
+  // 3. card rises out of the blooming box with a 360° spin
   stage.classList.add("card-rise");
-  await wait(950);
+  await wait(1050);
   if (id !== seqId) return;
 
   // 4. card glides to the front
