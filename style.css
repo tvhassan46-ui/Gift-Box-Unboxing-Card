@@ -8,15 +8,51 @@
   --line: rgba(28, 34, 48, 0.12);
   --paper: #fbfaf7;
 
-  --box: #1d2740;
-  --box-dark: #111829;
-  --ribbon: #dfc79c;
-  --ribbon-hi: #fff3d6;
-  --ribbon-lo: #a98856;
+  --box: #9b1b2b;
+  --box-dark: #5e0e18;
+  --box-lid: #ad2234;
+  --box-wall-top: #4b1019;
+  --box-wall-mid: #6b1623;
+  --ribbon: #e8c77b;
+  --ribbon-hi: #fff4d1;
+  --ribbon-lo: #a98033;
 
   --serif: "Fraunces", Georgia, serif;
   --sans: "Inter", system-ui, -apple-system, sans-serif;
   --scale: 1; /* set by script.js to fit the screen */
+}
+
+body.theme-emerald {
+  --box: #155b42;
+  --box-dark: #0b3526;
+  --box-lid: #1b6d50;
+  --box-wall-top: #0c3627;
+  --box-wall-mid: #164c38;
+  --ribbon: #e8c77b;
+  --ribbon-hi: #fff4d1;
+  --ribbon-lo: #a98033;
+}
+
+body.theme-midnight {
+  --box: #1d2740;
+  --box-dark: #111829;
+  --box-lid: #283452;
+  --box-wall-top: #151c2d;
+  --box-wall-mid: #232c42;
+  --ribbon: #dfc79c;
+  --ribbon-hi: #fff3d6;
+  --ribbon-lo: #a98856;
+}
+
+body.theme-ivory {
+  --box: #efe8dc;
+  --box-dark: #cfc3af;
+  --box-lid: #f7f2e8;
+  --box-wall-top: #7d6d5a;
+  --box-wall-mid: #aa9882;
+  --ribbon: #b42336;
+  --ribbon-hi: #e04658;
+  --ribbon-lo: #7a1220;
 }
 
 *,
@@ -180,6 +216,16 @@ button {
 .sound-btn.is-muted .icon-sound-off {
   display: block;
   color: rgba(248, 243, 234, 0.55);
+}
+
+.sound-btn.is-waiting {
+  border-color: rgba(232, 199, 123, 0.65);
+  box-shadow: 0 0 18px rgba(232, 199, 123, 0.28);
+}
+
+.sound-label {
+  font-size: 12px;
+  letter-spacing: 0.01em;
 }
 
 body.is-opening .top-make-btn {
@@ -503,7 +549,7 @@ body.is-opening .top-make-btn {
   height: var(--H);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
-  background: linear-gradient(0deg, #3b3529 0%, #262b36 45%, #1b202b 100%);
+  background: linear-gradient(0deg, #4b3a28 0%, var(--box-wall-mid) 45%, var(--box-wall-top) 100%);
 }
 
 .in-front { transform: translateZ(calc(var(--S) / 2 - 1px)) rotateY(180deg); }
@@ -610,7 +656,7 @@ body.is-opening .top-make-btn {
       var(--ribbon) calc(50% + 4px),
       var(--ribbon-lo) calc(50% + var(--rib) / 2),
       transparent calc(50% + var(--rib) / 2)),
-    #2a3345;
+    var(--box-lid);
   --shade: linear-gradient(135deg, rgba(255, 255, 255, 0.12), transparent 60%);
 }
 
@@ -1238,6 +1284,67 @@ body.is-opening .top-make-btn {
   font-size: 12px;
   font-weight: 400;
   color: var(--muted);
+}
+
+.theme-picker {
+  display: flex;
+  gap: 10px;
+}
+
+.theme-swatch {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1.5px solid rgba(28, 34, 48, 0.14);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+.theme-swatch:hover {
+  transform: translateY(-1px);
+  border-color: rgba(28, 34, 48, 0.35);
+}
+
+.theme-swatch.is-active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px rgba(28, 34, 48, 0.12);
+}
+
+.swatch-box {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--sw-box);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.swatch-box::before,
+.swatch-box::after {
+  content: "";
+  position: absolute;
+  background: var(--sw-rib);
+}
+
+.swatch-box::before {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  transform: translateX(-50%);
+}
+
+.swatch-box::after {
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 5px;
+  transform: translateY(-50%);
 }
 
 .maker-actions {

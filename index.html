@@ -21,7 +21,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       Create your own
     </button>
-    <button type="button" class="icon-btn sound-btn" id="soundBtn" aria-label="Mute sound" aria-pressed="false" title="Toggle sound">
+    <button type="button" class="pill-btn sound-btn" id="soundBtn" aria-label="Toggle music and sound" aria-pressed="false" title="Toggle music & sound">
       <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M11 5L6 9H2v6h4l5 4V5z" />
         <path d="M15.5 8.5a5 5 0 0 1 0 7" />
@@ -31,6 +31,7 @@
         <path d="M11 5L6 9H2v6h4l5 4V5z" />
         <path d="M22 9l-6 6M16 9l6 6" />
       </svg>
+      <span class="sound-label" id="soundLabel">Music</span>
     </button>
   </header>
 
@@ -123,14 +124,14 @@
                 <svg viewBox="0 0 208 208">
                   <defs>
                     <linearGradient id="satin" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stop-color="#b49a72" />
-                      <stop offset="0.45" stop-color="#f3e8d2" />
-                      <stop offset="0.6" stop-color="#d8c3a0" />
-                      <stop offset="1" stop-color="#a88c63" />
+                      <stop offset="0" style="stop-color: var(--ribbon-lo)" />
+                      <stop offset="0.45" style="stop-color: var(--ribbon-hi)" />
+                      <stop offset="0.6" style="stop-color: var(--ribbon)" />
+                      <stop offset="1" style="stop-color: var(--ribbon-lo)" />
                     </linearGradient>
                     <linearGradient id="satinDark" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0" stop-color="#8f7550" />
-                      <stop offset="1" stop-color="#c2a77d" />
+                      <stop offset="0" style="stop-color: var(--ribbon-lo)" />
+                      <stop offset="1" style="stop-color: var(--ribbon)" />
                     </linearGradient>
                   </defs>
                   <path d="M98 110 L66 168 L76 164 L80 176 L108 114 Z" fill="url(#satin)" />
@@ -139,7 +140,7 @@
                   <path d="M104 104 C124 72 168 66 174 94 C178 118 138 130 104 106 Z" fill="url(#satin)" />
                   <path d="M104 105 C90 90 62 86 52 98 C66 104 86 108 104 105 Z" fill="url(#satinDark)" opacity="0.75" />
                   <path d="M104 105 C118 90 146 86 156 98 C142 104 122 108 104 105 Z" fill="url(#satinDark)" opacity="0.75" />
-                  <rect x="94" y="93" width="20" height="24" rx="6" fill="url(#satin)" stroke="#a88c63" stroke-opacity="0.5" />
+                  <rect x="94" y="93" width="20" height="24" rx="6" fill="url(#satin)" style="stroke: var(--ribbon-lo)" stroke-opacity="0.55" />
                 </svg>
               </div>
             </div>
@@ -187,6 +188,23 @@
         <textarea id="fMsg" maxlength="220" rows="4" placeholder="Write your personal message..."></textarea>
         <span class="count" id="count">0 / 220</span>
       </label>
+
+      <div class="field">Box color
+        <div class="theme-picker" id="themePicker" role="radiogroup" aria-label="Gift box color">
+          <button type="button" class="theme-swatch is-active" data-theme="crimson" aria-label="Crimson & Gold" title="Crimson & Gold">
+            <span class="swatch-box" style="--sw-box:#9b1b2b;--sw-rib:#e8c77b"></span>
+          </button>
+          <button type="button" class="theme-swatch" data-theme="emerald" aria-label="Emerald & Gold" title="Emerald & Gold">
+            <span class="swatch-box" style="--sw-box:#155b42;--sw-rib:#e8c77b"></span>
+          </button>
+          <button type="button" class="theme-swatch" data-theme="midnight" aria-label="Midnight & Champagne" title="Midnight & Champagne">
+            <span class="swatch-box" style="--sw-box:#1d2740;--sw-rib:#dfc79c"></span>
+          </button>
+          <button type="button" class="theme-swatch" data-theme="ivory" aria-label="Snow Ivory & Crimson" title="Snow Ivory & Crimson">
+            <span class="swatch-box" style="--sw-box:#efe8dc;--sw-rib:#b42336"></span>
+          </button>
+        </div>
+      </div>
 
       <div class="maker-actions">
         <button type="button" class="btn secondary" id="previewBtn">Preview</button>

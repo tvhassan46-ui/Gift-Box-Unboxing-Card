@@ -14,30 +14,96 @@ const maker = $("#maker");
 const vfxRing = $("#vfxRing");
 const vfxRing2 = $("#vfxRing2");
 const soundBtn = $("#soundBtn");
+const soundLabel = $("#soundLabel");
 
-// ================= Sound effects (Web Audio API) =================
+// ================= Sound effects & Christmas Music (Web Audio API) =================
 const sfx = (() => {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
+  let comp = null;
   let master = null;
+  let sfxBus = null;
+  let musicBus = null;
+  let reverbSend = null;
   let noiseBuf = null;
   let muted = false;
+  let musicStarted = false;
+  let musicTimer = null;
+  let stepIdx = 0;
+  let nextNoteTime = 0;
 
-  function ensure() {
-    if (muted || !AudioCtx) return null;
-    if (!ctx) {
-      ctx = new AudioCtx();
-      master = ctx.createGain();
-      master.gain.value = 0.75;
-      master.connect(ctx.destination);
+  // Create a 1.8s warm stereo concert-hall impulse response for realistic acoustics
+  function createReverb(c) {
+    const conv = c.createConvolver();
+    const rate = c.sampleRate;
+    const len = Math.floor(rate * 1.85);
+    const ir = c.createBuffer(2, len, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = ir.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        const env = Math.pow(1 - t, 2.8) * (i < 400 ? i / 400 : 1);
+        const white = Math.random() * 2 - 1;
+        // Soft lowpass damping so hall tail sounds warm, not hissy
+        lp = lp * 0.72 + white * 0.28;
+        data[i] = lp * env;
+      }
     }
-    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    conv.buffer = ir;
+    return conv;
+  }
+
+  function updateUi() {
+    if (!soundBtn) return;
+    const waiting = !muted && (!ctx || ctx.state === "suspended");
+    soundBtn.classList.toggle("is-muted", muted);
+    soundBtn.classList.toggle("is-waiting", waiting);
+    soundBtn.setAttribute("aria-pressed", String(muted));
+    soundBtn.setAttribute("aria-label", muted ? "Unmute music and sound" : "Mute music and sound");
+    if (soundLabel) {
+      soundLabel.textContent = muted ? "Muted" : waiting ? "Tap for music" : "Music";
+    }
+  }
+
+  function ensure(allowCreate = true) {
+    if (muted || !AudioCtx) return null;
+    if (!ctx && allowCreate) {
+      ctx = new AudioCtx();
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.ratio.value = 4;
+      comp.connect(ctx.destination);
+
+      master = ctx.createGain();
+      master.gain.value = 0.85;
+      master.connect(comp);
+
+      sfxBus = ctx.createGain();
+      sfxBus.gain.value = 1.0;
+      sfxBus.connect(master);
+
+      musicBus = ctx.createGain();
+      musicBus.gain.value = 0.42;
+      musicBus.connect(master);
+
+      const reverb = createReverb(ctx);
+      reverbSend = ctx.createGain();
+      reverbSend.gain.value = 0.36;
+      reverbSend.connect(reverb);
+      reverb.connect(master);
+
+      ctx.onstatechange = updateUi;
+    }
+    if (ctx && ctx.state === "suspended") {
+      ctx.resume().then(updateUi).catch(() => updateUi());
+    }
     return ctx;
   }
 
   function getNoise(c) {
     if (noiseBuf && noiseBuf.sampleRate === c.sampleRate) return noiseBuf;
-    const len = c.sampleRate;
+    const len = c.sampleRate * 2;
     const buf = c.createBuffer(1, len, c.sampleRate);
     const ch = buf.getChannelData(0);
     for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
@@ -45,8 +111,8 @@ const sfx = (() => {
     return buf;
   }
 
-  function tone(c, { type = "sine", freq, endFreq, at = 0, dur = 0.2, gain = 0.2, attack = 0.008 }) {
-    const t = c.currentTime + at;
+  function tone(c, { type = "sine", freq, endFreq, at = 0, absTime, dur = 0.2, gain = 0.2, attack = 0.008, bus = sfxBus, wet = 0.35 }) {
+    const t = absTime !== undefined ? absTime : c.currentTime + at;
     const osc = c.createOscillator();
     const g = c.createGain();
     osc.type = type;
@@ -56,13 +122,19 @@ const sfx = (() => {
     g.gain.linearRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
-    g.connect(master);
+    g.connect(bus);
+    if (wet > 0 && reverbSend) {
+      const wg = c.createGain();
+      wg.gain.value = wet;
+      g.connect(wg);
+      wg.connect(reverbSend);
+    }
     osc.start(t);
-    osc.stop(t + dur + 0.02);
+    osc.stop(t + dur + 0.04);
   }
 
-  function noise(c, { at = 0, dur = 0.1, freq = 1400, endFreq, q = 1.5, gain = 0.15, filter = "bandpass" }) {
-    const t = c.currentTime + at;
+  function noise(c, { at = 0, absTime, dur = 0.1, freq = 1400, endFreq, q = 1.5, gain = 0.15, filter = "bandpass", bus = sfxBus, wet = 0.25 }) {
+    const t = absTime !== undefined ? absTime : c.currentTime + at;
     const src = c.createBufferSource();
     src.buffer = getNoise(c);
     const flt = c.createBiquadFilter();
@@ -72,81 +144,219 @@ const sfx = (() => {
     flt.Q.value = q;
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gain, t + 0.008);
+    g.gain.linearRampToValueAtTime(gain, t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(flt);
     flt.connect(g);
-    g.connect(master);
+    g.connect(bus);
+    if (wet > 0 && reverbSend) {
+      const wg = c.createGain();
+      wg.gain.value = wet;
+      g.connect(wg);
+      wg.connect(reverbSend);
+    }
     src.start(t);
-    src.stop(t + dur + 0.02);
+    src.stop(t + dur + 0.04);
   }
+
+  // Realistic metallic sleigh-bell jingle using inharmonic partials + bright metallic shimmer
+  function sleighBell(c, at, gain = 0.08, bus = sfxBus) {
+    const absTime = typeof at === "number" && at > 50 ? at : c.currentTime + at;
+    noise(c, { absTime, dur: 0.09, freq: 6400, endFreq: 8200, q: 1.4, gain: gain * 1.15, bus, wet: 0.45 });
+    [2240, 3190, 4470, 6120].forEach((f, idx) => {
+      tone(c, {
+        type: "sine",
+        freq: f + (Math.random() - 0.5) * 35,
+        absTime,
+        dur: 0.22 - idx * 0.03,
+        gain: gain * (0.38 / (idx + 1)),
+        attack: 0.003,
+        bus,
+        wet: 0.5,
+      });
+    });
+  }
+
+  // "O Christmas Tree" warm music-box & pad arrangement (3/4 waltz, ~125 BPM)
+  const BEAT = 0.48;
+  const TREE_SCORE = [
+    [293.66, 1.0, [196.0, 246.94, 293.66], true],   // D4 (G major chord)
+    [392.00, 0.68], [392.00, 0.32], [392.00, 1.0],   // G4 G4 G4
+    [440.00, 1.0, [220.0, 261.63, 329.63]],          // A4 (Am7)
+    [493.88, 0.68], [493.88, 0.32], [493.88, 1.5, [196.0, 246.94, 293.66], true], // B4
+    [493.88, 0.5], [440.00, 0.5], [493.88, 0.5],
+    [523.25, 1.0, [261.63, 329.63, 392.0]],          // C5 (C major)
+    [369.99, 1.0, [220.0, 293.66, 369.99]],          // F#4 (D7)
+    [440.00, 1.0], [392.00, 2.0, [196.0, 246.94, 293.66], true], // A4 G4
+
+    [587.33, 0.5], [587.33, 0.5], [493.88, 0.5],     // D5 D5 B4
+    [659.25, 1.5, [261.63, 329.63, 392.0], true],    // E5 (C major)
+    [587.33, 0.5], [587.33, 0.5],
+    [523.25, 1.5, [220.0, 261.63, 329.63]],          // C5 (Am)
+    [523.25, 0.5], [523.25, 0.5], [440.00, 0.5],
+    [587.33, 1.5, [220.0, 293.66, 369.99], true],    // D5 (D7)
+    [523.25, 0.5], [523.25, 0.5],
+    [493.88, 1.5, [196.0, 246.94, 293.66]],          // B4 (G major)
+
+    [293.66, 1.0], [392.00, 0.68], [392.00, 0.32], [392.00, 1.0, [196.0, 246.94, 293.66], true],
+    [440.00, 1.0], [493.88, 0.68], [493.88, 0.32], [493.88, 1.5, [246.94, 293.66, 392.0]],
+    [493.88, 0.5], [440.00, 0.5], [493.88, 0.5],
+    [523.25, 1.0, [261.63, 329.63, 392.0], true],
+    [369.99, 1.0, [220.0, 293.66, 369.99]],
+    [440.00, 1.0], [392.00, 2.5, [196.0, 246.94, 293.66], true],
+  ];
+
+  function scheduleMusic() {
+    if (muted || !ctx || ctx.state !== "running") return;
+    while (nextNoteTime < ctx.currentTime + 0.5) {
+      const [freq, beats, chord, jingle] = TREE_SCORE[stepIdx % TREE_SCORE.length];
+      const dur = Math.max(0.45, beats * BEAT * 1.45);
+      // Warm music-box celesta voice
+      tone(ctx, { type: "sine", freq, absTime: nextNoteTime, dur, gain: 0.14, attack: 0.008, bus: musicBus, wet: 0.55 });
+      tone(ctx, { type: "triangle", freq: freq * 2, absTime: nextNoteTime, dur: dur * 0.45, gain: 0.025, attack: 0.005, bus: musicBus, wet: 0.45 });
+      if (chord) {
+        chord.forEach((cf) => {
+          tone(ctx, { type: "sine", freq: cf, absTime: nextNoteTime, dur: 1.85, gain: 0.045, attack: 0.16, bus: musicBus, wet: 0.6 });
+        });
+      }
+      if (jingle) {
+        sleighBell(ctx, nextNoteTime, 0.032, musicBus);
+      }
+      nextNoteTime += beats * BEAT;
+      stepIdx = (stepIdx + 1) % TREE_SCORE.length;
+    }
+  }
+
+  function startMusic() {
+    const c = ensure();
+    if (!c) {
+      updateUi();
+      return;
+    }
+    if (!musicStarted) {
+      musicStarted = true;
+      nextNoteTime = c.currentTime + 0.08;
+      musicTimer = setInterval(scheduleMusic, 140);
+    }
+    if (c.state === "running") {
+      if (nextNoteTime < c.currentTime) nextNoteTime = c.currentTime + 0.06;
+      scheduleMusic();
+    }
+    updateUi();
+  }
+
+  function unlockOnGesture(e) {
+    if (muted) return;
+    if (e && e.target && e.target.closest && e.target.closest("#soundBtn")) return;
+    const c = ensure();
+    if (!c) return;
+    c.resume().then(() => {
+      startMusic();
+      updateUi();
+    }).catch(() => {});
+  }
+
+  // Attempt immediate start; also bind first-gesture unlock for strict browser autoplay policies
+  setTimeout(startMusic, 120);
+  ["pointerdown", "keydown"].forEach((ev) => {
+    window.addEventListener(ev, unlockOnGesture, { capture: true, passive: true });
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend().catch(() => {});
+    else if (!muted) {
+      ctx.resume().then(() => {
+        nextNoteTime = ctx.currentTime + 0.08;
+        updateUi();
+      }).catch(() => {});
+    }
+  });
 
   return {
     isMuted: () => muted,
     toggleMute() {
-      muted = !muted;
-      if (master && ctx) {
-        master.gain.setTargetAtTime(muted ? 0 : 0.75, ctx.currentTime, 0.02);
+      // If autoplay was waiting for a user tap, clicking the sound button starts the music first
+      if (!muted && (!ctx || ctx.state === "suspended")) {
+        startMusic();
+        return false;
       }
+      muted = !muted;
+      if (!muted) {
+        const c = ensure();
+        if (c) {
+          master.gain.setTargetAtTime(0.85, c.currentTime, 0.03);
+          nextNoteTime = c.currentTime + 0.08;
+          startMusic();
+        }
+      } else if (master && ctx) {
+        master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+      }
+      updateUi();
       return muted;
     },
-    // Sound 1: Tactile tap + box shake rustle when pressing the gift
+    duckMusic(on) {
+      if (!musicBus || !ctx) return;
+      musicBus.gain.setTargetAtTime(on ? 0.14 : 0.42, ctx.currentTime, on ? 0.08 : 0.45);
+    },
+    // Sound 1: Tactile tap + satin rustle + wooden box rattle when pressing the gift
     playBoxClick() {
       const c = ensure();
       if (!c) return;
-      tone(c, { type: "triangle", freq: 185, endFreq: 68, dur: 0.12, gain: 0.36 });
-      noise(c, { dur: 0.07, freq: 1900, q: 1.6, gain: 0.16 });
-      tone(c, { type: "sine", freq: 523.25, dur: 0.28, gain: 0.075, attack: 0.01 });
+      tone(c, { type: "triangle", freq: 185, endFreq: 64, dur: 0.12, gain: 0.36, wet: 0.25 });
+      noise(c, { dur: 0.075, freq: 1900, q: 1.6, gain: 0.18, wet: 0.3 });
+      tone(c, { type: "sine", freq: 587.33, dur: 0.32, gain: 0.08, attack: 0.008, wet: 0.45 });
 
-      // Subtle shake rattles synced to the 850ms box shake
+      // Subtle shake rattles + light jingle synced to the 850ms box shake
       [0.14, 0.34, 0.54].forEach((offset, idx) => {
-        noise(c, { at: offset, dur: 0.055, freq: 1400 + idx * 260, q: 2.1, gain: 0.085 });
-        tone(c, { at: offset, type: "sine", freq: 240 + idx * 25, endFreq: 115, dur: 0.045, gain: 0.07 });
+        noise(c, { at: offset, dur: 0.06, freq: 1500 + idx * 280, q: 2.0, gain: 0.095 });
+        tone(c, { at: offset, type: "sine", freq: 245 + idx * 22, endFreq: 112, dur: 0.048, gain: 0.075 });
       });
+      sleighBell(c, 0.36, 0.045);
     },
-    // Sound 2: Confetti cannon pop + warm festive music-box & shimmer chord when the gift opens
+    // Sound 2: Real acoustic gift-unboxing VFX (ribbon slide, suction lid pop, confetti burst, sleigh bells & harp glissando)
     playGiftOpen() {
       const c = ensure();
       if (!c) return;
 
-      // 1. Punchy confetti-cannon thump + crisp paper burst (no synthetic sweep)
-      tone(c, { type: "sine", freq: 130, endFreq: 44, dur: 0.17, gain: 0.4, attack: 0.004 });
-      noise(c, { dur: 0.09, freq: 1100, endFreq: 3200, q: 0.9, gain: 0.28 });
-      // Airy confetti flutter tail
-      noise(c, { at: 0.06, dur: 0.42, freq: 3800, endFreq: 1600, q: 0.7, gain: 0.11, filter: "highpass" });
+      // 1. Satin ribbon untie & cardboard lid suction pop
+      noise(c, { at: 0.0, dur: 0.065, freq: 2100, endFreq: 4200, q: 2.2, gain: 0.16, wet: 0.3 });
+      tone(c, { type: "sine", freq: 145, endFreq: 42, at: 0.02, dur: 0.17, gain: 0.44, attack: 0.003, wet: 0.2 });
+      tone(c, { type: "triangle", freq: 290, endFreq: 95, at: 0.02, dur: 0.08, gain: 0.22, attack: 0.002, wet: 0.2 });
+      noise(c, { at: 0.02, dur: 0.085, freq: 950, endFreq: 2800, q: 0.8, gain: 0.32, wet: 0.35 });
 
-      // 2. Warm velvet pad swell underneath (C major 9 warmth)
-      [261.63, 329.63, 392.0, 493.88].forEach((f) => {
-        tone(c, { type: "sine", freq: f, at: 0.08, dur: 1.75, gain: 0.055, attack: 0.18 });
-        tone(c, { type: "triangle", freq: f * 1.004, at: 0.08, dur: 1.6, gain: 0.018, attack: 0.22 });
+      // 2. Real confetti burst & staggered crisp foil/paper crackles
+      noise(c, { at: 0.07, dur: 0.48, freq: 3400, endFreq: 1500, q: 0.65, gain: 0.14, filter: "highpass", wet: 0.45 });
+      [0.12, 0.16, 0.21, 0.27, 0.34, 0.42].forEach((tOff, i) => {
+        noise(c, { at: tOff, dur: 0.032, freq: 3200 + i * 520, q: 2.4, gain: 0.08 - i * 0.008, wet: 0.4 });
       });
 
-      // 3. Festive music-box / glockenspiel cascade timed with lid lift & confetti burst
-      const bells = [
+      // 3. Real metallic sleigh bells jingle burst
+      sleighBell(c, 0.08, 0.1);
+      sleighBell(c, 0.2, 0.085);
+      sleighBell(c, 0.33, 0.065);
+
+      // 4. Warm Christmas harp / celesta reveal glissando (G major 9)
+      const harp = [
         { f: 392.0, at: 0.1 },   // G4
-        { f: 523.25, at: 0.17 }, // C5
-        { f: 659.25, at: 0.24 }, // E5
-        { f: 783.99, at: 0.31 }, // G5
-        { f: 987.77, at: 0.39 }, // B5
-        { f: 1046.5, at: 0.48 }, // C6
-        { f: 1318.51, at: 0.58 }, // E6
+        { f: 493.88, at: 0.15 }, // B4
+        { f: 587.33, at: 0.2 },  // D5
+        { f: 659.25, at: 0.25 }, // E5
+        { f: 739.99, at: 0.31 }, // F#5
+        { f: 783.99, at: 0.37 }, // G5
+        { f: 987.77, at: 0.44 }, // B5
+        { f: 1174.66, at: 0.52 }, // D6
+        { f: 1567.98, at: 0.61 }, // G6
       ];
-      bells.forEach(({ f, at }, i) => {
-        tone(c, { type: "sine", freq: f, at, dur: 1.15 + i * 0.08, gain: 0.12, attack: 0.005 });
-        tone(c, { type: "sine", freq: f * 1.003, at, dur: 1.05 + i * 0.08, gain: 0.06, attack: 0.008 });
-        tone(c, { type: "triangle", freq: f * 2.0, at, dur: 0.35, gain: 0.025, attack: 0.004 });
-      });
-
-      // 4. Delicate fairy-dust / sleigh-bell shimmer tail
-      [2093.0, 2637.02, 3135.96, 3951.07].forEach((f, i) => {
-        tone(c, { type: "sine", freq: f, at: 0.45 + i * 0.11, dur: 0.45, gain: 0.022, attack: 0.01 });
+      harp.forEach(({ f, at }, i) => {
+        tone(c, { type: "sine", freq: f, at, dur: 1.3 + i * 0.08, gain: 0.12, attack: 0.006, wet: 0.6 });
+        tone(c, { type: "triangle", freq: f * 2, at, dur: 0.38, gain: 0.025, attack: 0.004, wet: 0.5 });
       });
     },
     // Subtle paper swoosh when flipping the card
     playCardFlip() {
       const c = ensure();
       if (!c) return;
-      noise(c, { dur: 0.18, freq: 850, endFreq: 2200, q: 1.4, gain: 0.11 });
+      noise(c, { dur: 0.18, freq: 850, endFreq: 2200, q: 1.4, gain: 0.12, wet: 0.35 });
     },
   };
 })();
@@ -160,27 +370,37 @@ function fit() {
 }
 
 // ================= Card content (read from the URL) =================
+const THEMES = ["crimson", "emerald", "midnight", "ivory"];
 const DEFAULTS = {
   to: "Lina",
   msg: "Just a little reminder that you're appreciated more than words can say. Wishing you endless joy and bright days ahead.",
   from: "Sami",
+  theme: "crimson",
 };
 
 function readUrlData() {
   const raw = location.search || (location.hash.includes("=") ? `?${location.hash.slice(1)}` : "");
   const params = new URLSearchParams(raw);
-  const hasCustom = params.has("to") || params.has("msg") || params.has("from");
+  const hasCustom = params.has("to") || params.has("msg") || params.has("from") || params.has("theme");
+  const rawTheme = params.get("theme")?.trim().toLowerCase();
   return {
     hasCustom,
     to: params.get("to")?.trim() || DEFAULTS.to,
     msg: params.get("msg")?.trim() || DEFAULTS.msg,
     from: params.get("from")?.trim() || DEFAULTS.from,
+    theme: THEMES.includes(rawTheme) ? rawTheme : DEFAULTS.theme,
   };
 }
 
 let { hasCustom, ...data } = readUrlData();
 
+function applyTheme(theme) {
+  for (const t of THEMES) document.body.classList.remove(`theme-${t}`);
+  document.body.classList.add(`theme-${THEMES.includes(theme) ? theme : DEFAULTS.theme}`);
+}
+
 function render() {
+  applyTheme(data.theme);
   for (const id of ["introName", "cardTo", "miniTo", "dearTo", "tagTo"]) {
     $(`#${id}`).textContent = data.to;
   }
@@ -228,8 +448,8 @@ function setupCanvas(canvas) {
 // two layers: [behind the box and card, in front of everything]
 const layers = [setupCanvas($("#confettiBack")), setupCanvas($("#confetti"))];
 
-const PAPER_COLORS = ["#d8c3a0", "#efe2c8", "#ffffff", "#ffffff", "#c9b089", "#1c2230"];
-const STREAMER_COLORS = ["#d8c3a0", "#c9b089", "#e8dcc4"];
+const PAPER_COLORS = ["#e8c77b", "#fff3d6", "#ffffff", "#d94152", "#35a573", "#f6ebd5"];
+const STREAMER_COLORS = ["#e8c77b", "#fff3d6", "#d94152"];
 const FOIL_DARK = [150, 120, 78]; // gold foil in shadow
 const FOIL_LIGHT = [255, 246, 222]; // gold foil catching the light
 
@@ -458,6 +678,7 @@ async function openGift() {
   // 2. lid lifts off, open SFX + burst VFX, the light comes on, confetti pops
   stage.classList.remove("is-shaking");
   stage.classList.add("is-open");
+  sfx.duckMusic(true);
   sfx.playGiftOpen();
   triggerVfxRing("burst");
   setTimeout(() => {
@@ -485,11 +706,13 @@ async function openGift() {
   shower(reduceMotion ? 20 : 70);
   await wait(1200);
   if (id !== seqId) return;
+  sfx.duckMusic(false);
   stage.classList.add("done");
 }
 
 function reset() {
   ++seqId;
+  sfx.duckMusic(false);
   document.body.classList.remove("is-opening");
   vfxRing.classList.remove("pulse", "burst");
   if (vfxRing2) vfxRing2.classList.remove("pulse", "burst");
@@ -515,11 +738,9 @@ card.addEventListener("click", () => {
   }
 });
 
-soundBtn.addEventListener("click", () => {
-  const muted = sfx.toggleMute();
-  soundBtn.classList.toggle("is-muted", muted);
-  soundBtn.setAttribute("aria-pressed", String(muted));
-  soundBtn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+soundBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  sfx.toggleMute();
 });
 
 $("#replayBtn").addEventListener("click", reset);
@@ -533,6 +754,25 @@ const status = $("#status");
 const shareBox = $("#shareBox");
 const shareUrl = $("#shareUrl");
 const shareBtn = $("#shareBtn");
+const themePicker = $("#themePicker");
+let selectedTheme = data.theme;
+
+function setPickerTheme(theme) {
+  selectedTheme = THEMES.includes(theme) ? theme : DEFAULTS.theme;
+  if (!themePicker) return;
+  themePicker.querySelectorAll(".theme-swatch").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.theme === selectedTheme);
+  });
+}
+
+if (themePicker) {
+  themePicker.addEventListener("click", (e) => {
+    const btn = e.target.closest(".theme-swatch");
+    if (!btn) return;
+    setPickerTheme(btn.dataset.theme);
+    applyTheme(selectedTheme);
+  });
+}
 
 function updateCount() {
   count.textContent = `${fMsg.value.length} / 220`;
@@ -545,19 +785,22 @@ function readForm(forShare = false) {
     to: fTo.value.trim() || (forShare || hasAnyInput ? "Friend" : DEFAULTS.to),
     msg: rawMsg || DEFAULTS.msg,
     from: fFrom.value.trim() || (forShare || hasAnyInput ? "A Friend" : DEFAULTS.from),
+    theme: selectedTheme,
   };
 }
 
 function buildLink(d) {
   const url = new URL(location.href);
   url.hash = "";
-  url.search = new URLSearchParams(d).toString();
+  const p = new URLSearchParams({ to: d.to, msg: d.msg, from: d.from });
+  if (d.theme && d.theme !== DEFAULTS.theme) p.set("theme", d.theme);
+  url.search = p.toString();
   return url.toString();
 }
 
 function applyForm(forShare = false) {
   data = readForm(forShare);
-  hasCustom = data.to !== DEFAULTS.to || data.msg !== DEFAULTS.msg || data.from !== DEFAULTS.from;
+  hasCustom = data.to !== DEFAULTS.to || data.msg !== DEFAULTS.msg || data.from !== DEFAULTS.from || data.theme !== DEFAULTS.theme;
   const link = buildLink(data);
   try {
     history.replaceState(null, "", link);
@@ -572,6 +815,7 @@ function openMaker() {
   fTo.value = data.to === DEFAULTS.to ? "" : data.to;
   fMsg.value = data.msg === DEFAULTS.msg ? "" : data.msg;
   fFrom.value = data.from === DEFAULTS.from ? "" : data.from;
+  setPickerTheme(data.theme);
   status.textContent = "";
   shareBox.hidden = true;
   shareUrl.value = "";
@@ -585,6 +829,7 @@ $("#topMakeBtn").addEventListener("click", openMaker);
 
 fMsg.addEventListener("input", updateCount);
 $("#closeBtn").addEventListener("click", () => maker.close());
+maker.addEventListener("close", () => applyTheme(data.theme));
 maker.addEventListener("click", (e) => {
   if (e.target === maker) maker.close(); // click on the backdrop
 });

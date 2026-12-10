@@ -123,10 +123,10 @@
       add({
         kind: KIND.FOLIAGE,
         x: Math.cos(a) * r, y: TOP - u * TH, z: Math.sin(a) * r,
-        h: snowy ? 200 : 112 + rand() * 32,
-        s: snowy ? 15 : 55 + rand() * 25,
-        l: snowy ? 92 : 34 + rand() * 22,
-        b: 0.7 + rand() * 0.3,
+        h: snowy ? 196 : 122 + rand() * 34,
+        s: snowy ? 35 : 68 + rand() * 24,
+        l: snowy ? 93 : 38 + rand() * 22,
+        b: 0.78 + rand() * 0.22,
         d: (1 - u) * 1.4 + rand() * 0.5,
       });
     }
@@ -159,16 +159,16 @@
       add({ kind: KIND.GARLAND, s, x: Math.cos(a) * r, y: TOP - u * TH, z: Math.sin(a) * r, h: 46, s2: 95, l: 62, b: 1, d: (1 - u) * 1.4 });
     }
 
-    const hues = [0, 45, 210, 130, 300, 25];
-    const nBulbs = 110;
+    const hues = [352, 42, 195, 138, 315, 22];
+    const nBulbs = 120;
     for (let i = 0; i < nBulbs; i++) {
       const s = i / nBulbs, u = 0.1 + s * 0.9, a = s * turns * Math.PI * 2 + Math.PI, r = coneR(u) * 1.05;
-      add({ kind: KIND.BULB, s, x: Math.cos(a) * r, y: TOP - u * TH, z: Math.sin(a) * r, h: hues[i % hues.length], l: 62, b: 1, d: (1 - u) * 1.4 });
+      add({ kind: KIND.BULB, s, x: Math.cos(a) * r, y: TOP - u * TH, z: Math.sin(a) * r, h: hues[i % hues.length], l: 64, b: 1, d: (1 - u) * 1.4 });
     }
   }
 
   function buildOrnaments(rand, coneR, add) {
-    const colors = [[355, 90, 58], [355, 90, 58], [46, 95, 60], [210, 90, 65], [0, 0, 92]];
+    const colors = [[352, 95, 58], [44, 98, 60], [152, 82, 48], [208, 95, 64], [322, 88, 62]];
     for (let k = 0; k < 30; k++) {
       const u = 0.22 + rand() * 0.75, a = rand() * Math.PI * 2, r = coneR(u) * 1.02;
       const rad = 0.03 + rand() * 0.022;
@@ -597,13 +597,23 @@
 
   function composite(t, sx, sy, fade) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#03050b";
+    const sky = ctx.createLinearGradient(0, 0, 0, cv.height);
+    sky.addColorStop(0, "#05091a");
+    sky.addColorStop(0.5, "#071625");
+    sky.addColorStop(1, "#050914");
+    ctx.fillStyle = sky;
     ctx.fillRect(0, 0, cv.width, cv.height);
 
-    radial(CX, CY, H * 0.6, `rgba(40,140,80,${0.16 * clamp(t / 4) * fade})`, "rgba(0,0,0,0)");
+    // Subtle emerald & indigo aurora + warm holiday glow behind the tree
+    const appear = clamp(t / 4) * fade;
+    const wave = 0.5 + 0.5 * Math.sin(t * 0.7);
+    radial(CX - W * 0.14, H * 0.26, H * 0.52, `rgba(26, 175, 118, ${0.18 * (0.7 + 0.3 * wave) * appear})`, "rgba(0,0,0,0)");
+    radial(CX + W * 0.16, H * 0.3, H * 0.5, `rgba(74, 112, 225, ${0.15 * (1 - 0.3 * wave) * appear})`, "rgba(0,0,0,0)");
+    radial(CX, CY + H * 0.18, H * 0.45, `rgba(205, 62, 78, ${0.12 * appear})`, "rgba(0,0,0,0)");
+    radial(CX, CY, H * 0.58, `rgba(45, 165, 95, ${0.2 * appear})`, "rgba(0,0,0,0)");
     if (t > 7.5) {
       const glow = clamp((t - 7.5) / 0.4) * fade * (0.85 + 0.15 * Math.sin(t * 3));
-      radial(sx, sy, H * 0.35, `rgba(255,210,90,${0.22 * glow})`, "rgba(0,0,0,0)");
+      radial(sx, sy, H * 0.36, `rgba(255,215,105,${0.26 * glow})`, "rgba(0,0,0,0)");
     }
 
     ctx.globalCompositeOperation = "lighter";
