@@ -40,13 +40,16 @@
       <h1 class="intro-name" id="introName">Lina</h1>
     </div>
 
+    <div class="box-aura" aria-hidden="true"></div>
     <div class="glow" aria-hidden="true"></div>
     <div class="vfx-ring" id="vfxRing" aria-hidden="true"></div>
+    <div class="vfx-ring vfx-ring-2" id="vfxRing2" aria-hidden="true"></div>
 
     <!-- greeting card (front + back) -->
     <div class="card" id="card" aria-label="Greeting card. Tap to flip">
       <div class="card-inner">
         <div class="card-face card-front">
+          <span class="card-ornament top" aria-hidden="true">✦</span>
           <div class="seal" id="seal">S</div>
           <p class="eyebrow">A note for</p>
           <h2 class="card-to" id="cardTo">Lina</h2>
@@ -63,7 +66,10 @@
               <span class="sign-name" id="fromName">Sami</span>
             </p>
           </div>
-          <p class="letter-date" id="dateText"></p>
+          <div class="letter-foot">
+            <p class="letter-date" id="dateText"></p>
+            <span class="letter-flip-hint">Tap to flip</span>
+          </div>
         </div>
       </div>
     </div>

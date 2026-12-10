@@ -12,6 +12,7 @@ const letter = $("#letter");
 const msgEl = $("#msg");
 const maker = $("#maker");
 const vfxRing = $("#vfxRing");
+const vfxRing2 = $("#vfxRing2");
 const soundBtn = $("#soundBtn");
 
 // ================= Sound effects (Web Audio API) =================
@@ -411,9 +412,12 @@ let seqId = 0;
 
 function triggerVfxRing(mode) {
   if (reduceMotion) return;
-  vfxRing.classList.remove("pulse", "burst");
-  void vfxRing.offsetWidth;
-  vfxRing.classList.add(mode);
+  for (const el of [vfxRing, vfxRing2]) {
+    if (!el) continue;
+    el.classList.remove("pulse", "burst");
+    void el.offsetWidth;
+    if (el === vfxRing || mode === "burst") el.classList.add(mode);
+  }
 }
 
 // Put the front card exactly where the 3D card is, then let it glide to the centre
@@ -488,6 +492,7 @@ function reset() {
   ++seqId;
   document.body.classList.remove("is-opening");
   vfxRing.classList.remove("pulse", "burst");
+  if (vfxRing2) vfxRing2.classList.remove("pulse", "burst");
   stage.classList.add("no-anim");
   stage.classList.remove("is-shaking", "is-open", "card-rise", "card-out", "done");
   card.classList.remove("flipped");
